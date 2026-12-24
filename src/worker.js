@@ -189,7 +189,7 @@ async function getState(env, role) {
       db.prepare('SELECT id, name, emoji, colour FROM categories ORDER BY sort, name'),
       db.prepare(`SELECT id, name, category_id, image_id FROM products
                   WHERE category_id IS NOT NULL OR id IN (SELECT product_id FROM list)
-                  ORDER BY name COLLATE NOCASE`),
+                  ORDER BY sort, name COLLATE NOCASE`),
       db.prepare('SELECT product_id, qty, added_by FROM list'),
     ]);
     return { role, categories: cats.results, products: prods.results, list: list.results };
@@ -197,7 +197,7 @@ async function getState(env, role) {
 
   const [cats, prods, list, checks, locs, shops, items] = await db.batch([
     db.prepare('SELECT * FROM categories ORDER BY sort, name'),
-    db.prepare('SELECT id, name, category_id, location, aisle, image_id FROM products ORDER BY name COLLATE NOCASE'),
+    db.prepare('SELECT id, name, category_id, location, aisle, image_id FROM products ORDER BY sort, name COLLATE NOCASE'),
     db.prepare('SELECT product_id, qty, added_by, in_basket, updated_at FROM list'),
     db.prepare('SELECT product_id FROM checks'),
     db.prepare('SELECT name FROM locations ORDER BY sort, name'),
@@ -247,6 +247,12 @@ async function setListQty(env, productId, qty, role) {
   }
 }
 
+/* New items go at the end of their category. */
+async function nextSort(env, categoryId) {
+  const row = await env.DB.prepare('SELECT COALESCE(MAX(sort), -1) + 1 AS n FROM products WHERE category_id IS ?').bind(categoryId).first();
+  return row.n;
+}
+
 /* Find a product by name, or create one. */
 async function findOrCreate(env, name, fields = {}) {
   name = str(name);
@@ -254,8 +260,9 @@ async function findOrCreate(env, name, fields = {}) {
   const existing = await env.DB.prepare('SELECT * FROM products WHERE name = ? COLLATE NOCASE').bind(name).first();
   if (existing) return { product: existing, created: false };
   const id = newId();
+  const category = fields.category_id || null;
   await env.DB.prepare('INSERT INTO products (id, name, category_id, location, aisle, image_id, sort) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, name, fields.category_id || null, str(fields.location), str(fields.aisle, 30), fields.image_id || null, Date.now() % 1e9)
+    .bind(id, name, category, str(fields.location), str(fields.aisle, 30), fields.image_id || null, await nextSort(env, category))
     .run();
   return { product: await product(env, id), created: true };
 }
@@ -319,8 +326,9 @@ const OPS = {
     };
     const clash = await env.DB.prepare('SELECT id FROM products WHERE name = ? COLLATE NOCASE AND id != ?').bind(next.name, p.id).first();
     if (clash) bad(`Another item is already called "${next.name}"`);
-    await env.DB.prepare('UPDATE products SET name = ?, category_id = ?, location = ?, aisle = ?, image_id = ? WHERE id = ?')
-      .bind(next.name, next.category_id, next.location, next.aisle, next.image_id, p.id).run();
+    const sort = next.category_id === p.category_id ? p.sort : await nextSort(env, next.category_id);
+    await env.DB.prepare('UPDATE products SET name = ?, category_id = ?, location = ?, aisle = ?, image_id = ?, sort = ? WHERE id = ?')
+      .bind(next.name, next.category_id, next.location, next.aisle, next.image_id, sort, p.id).run();
     if (p.image_id !== next.image_id) await dropImageIfUnused(env, p.image_id);
   },
 
@@ -333,6 +341,14 @@ const OPS = {
       db.prepare('DELETE FROM checks WHERE product_id = ?').bind(p.id),
     ]);
     await dropImageIfUnused(env, p.image_id);
+  },
+
+  // Set the order of items within a category: ids in display order.
+  async 'product.order'(env, b) {
+    const ids = Array.isArray(b.ids) ? b.ids.map(String).slice(0, 1000) : bad('Bad order');
+    if (!ids.length) return;
+    const db = env.DB;
+    await db.batch(ids.map((id, i) => db.prepare('UPDATE products SET sort = ? WHERE id = ?').bind(i, id)));
   },
 
   async 'category.add'(env, b) {

@@ -30,7 +30,7 @@ async function run(name, args = {}) {
 }
 
 async function refresh() {
-  const busy = document.querySelector('dialog[open]') || app.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+  const busy = reorderCat || orderPending || document.querySelector('dialog[open]') || app.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
   if (busy && S) return;
   try {
     const next = await getState();
@@ -279,20 +279,24 @@ function renderProducts() {
   let html = `<div class="chips">${S.categories.map((c) => `<a href="#products" data-act="jump" data-id="${esc(c.id)}">${esc(c.emoji)} ${esc(c.name)}</a>`).join('')}</div>`;
 
   S.categories.forEach((c, i) => {
-    const items = S.products.filter((p) => p.category_id === c.id).sort(byName);
+    const items = catItems(c.id); // already in Mum's order
+    const reordering = reorderCat === c.id;
     html += `
-      <section class="section" id="cat-${esc(c.id)}">
+      <section class="section ${reordering ? 'reordering' : ''}" id="cat-${esc(c.id)}">
         <div class="cat-head" style="--c:${esc(c.colour)}">
           <span class="dot"></span>
           <h2>${esc(c.emoji)} ${esc(c.name)} <span class="count">${items.length}</span></h2>
-          <button data-act="cat-up" data-idx="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
-          <button data-act="cat-down" data-idx="${i}" ${i === S.categories.length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
-          <button data-act="cat-edit" data-id="${esc(c.id)}">Edit</button>
+          ${reordering ? '' : `
+          <button data-act="cat-up" data-idx="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move category up">↑</button>
+          <button data-act="cat-down" data-idx="${i}" ${i === S.categories.length - 1 ? 'disabled' : ''} aria-label="Move category down">↓</button>
+          <button data-act="cat-edit" data-id="${esc(c.id)}">Edit</button>`}
         </div>
+        ${reordering ? reorderList(c, items) : `
         <div class="pgrid">
           ${items.map(pcard).join('')}
           <button type="button" class="pcard addcard" data-act="new-product" data-id="${esc(c.id)}"><span class="img">＋</span><span class="pn">Add item</span></button>
         </div>
+        ${items.length > 1 ? `<button class="link small" data-act="ro-start" data-id="${esc(c.id)}">↕ Change the order</button>` : ''}`}
       </section>`;
   });
 
@@ -307,6 +311,98 @@ function renderProducts() {
     <div class="finish-bar"><button data-act="cat-new">+ New category</button></div>`;
   $('#app').innerHTML = html;
 }
+
+/* ---------- reordering items within a category ---------- */
+let reorderCat = null;
+let orderTimer = null, orderPending = null, orderSeq = 0;
+const catItems = (catId) => S.products.filter((p) => p.category_id === catId);
+
+function reorderList(c, items) {
+  const rows = items.map((p, k) => `
+    <li class="ro-row" data-id="${esc(p.id)}">
+      <span class="handle" title="Drag to move" aria-hidden="true">☰</span>
+      ${thumb(p)}
+      <span class="ro-name">${esc(p.name)}</span>
+      <button data-act="mv-up" ${k === 0 ? 'disabled' : ''} aria-label="Move ${esc(p.name)} up">↑</button>
+      <button data-act="mv-down" ${k === items.length - 1 ? 'disabled' : ''} aria-label="Move ${esc(p.name)} down">↓</button>
+    </li>`).join('');
+  return `
+    <p class="muted small">Drag ☰ or use the arrows. Mum sees them in this order, left to right, row by row.</p>
+    <ol class="reorder" data-cat="${esc(c.id)}">${rows}</ol>
+    <div class="row ro-actions">
+      <button data-act="ro-az" data-id="${esc(c.id)}">Sort A–Z</button>
+      <span class="spacer"></span>
+      <button class="primary" data-act="ro-done">Done</button>
+    </div>`;
+}
+
+/* Show the new order straight away, then save it (batched while you keep moving things). */
+function applyOrder(catId, ids) {
+  const positions = [];
+  S.products.forEach((p, i) => { if (p.category_id === catId) positions.push(i); });
+  if (ids.length !== positions.length) return;
+  const byId = new Map(S.products.map((p) => [p.id, p]));
+  ids.forEach((id, k) => { S.products[positions[k]] = byId.get(id); });
+  index();
+  render();
+  clearTimeout(orderTimer);
+  orderPending = ids;
+  orderTimer = setTimeout(flushOrder, 600);
+}
+
+async function flushOrder() {
+  clearTimeout(orderTimer);
+  if (!orderPending) return;
+  const ids = orderPending, seq = ++orderSeq;
+  orderPending = null;
+  try {
+    const res = await op('product.order', { ids });
+    if (seq === orderSeq && !orderPending) setState(res.state);
+  } catch (err) {
+    toast(`Couldn't save the order: ${err.message}`, { kind: 'error' });
+    getState().then(setState).catch(() => {});
+  }
+}
+
+function endReorder() {
+  if (!reorderCat) return;
+  reorderCat = null;
+  flushOrder();
+}
+
+// Drag by the ☰ handle (works with mouse and touch).
+let drag = null;
+app.addEventListener('pointerdown', (e) => {
+  const handle = e.target.closest('.reorder .handle');
+  if (!handle) return;
+  e.preventDefault();
+  const row = handle.closest('.ro-row');
+  drag = { row, list: row.parentElement, pointerId: e.pointerId };
+  row.classList.add('dragging');
+  handle.setPointerCapture(e.pointerId);
+});
+app.addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  e.preventDefault();
+  const y = e.clientY;
+  const others = [...drag.list.children].filter((r) => r !== drag.row);
+  const before = others.find((r) => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
+  if (before) { if (drag.row.nextElementSibling !== before) drag.list.insertBefore(drag.row, before); }
+  else if (drag.list.lastElementChild !== drag.row) drag.list.appendChild(drag.row);
+  if (y < 90) window.scrollBy(0, -10);
+  else if (y > window.innerHeight - 140) window.scrollBy(0, 10);
+});
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  const { row, list } = drag;
+  drag = null;
+  row.classList.remove('dragging');
+  const ids = [...list.children].map((r) => r.dataset.id);
+  const cat = list.dataset.cat;
+  if (ids.join() !== catItems(cat).map((p) => p.id).join()) applyOrder(cat, ids);
+}
+app.addEventListener('pointerup', endDrag);
+app.addEventListener('pointercancel', endDrag);
 
 /* ================================================================== */
 /* More page: Mum's link, history, locations, backup                   */
@@ -618,6 +714,17 @@ app.addEventListener('click', async (e) => {
       }
       case 'finish': await finishShop(); break;
       case 'new-product': openProduct(null, { category_id: id }); break;
+      case 'ro-start': endReorder(); reorderCat = id; render(); break;
+      case 'ro-done': endReorder(); render(); break;
+      case 'ro-az': applyOrder(id, [...catItems(id)].sort(byName).map((x) => x.id)); break;
+      case 'mv-up':
+      case 'mv-down': {
+        const cat = el.closest('.reorder').dataset.cat;
+        const ids = catItems(cat).map((x) => x.id);
+        const i = ids.indexOf(el.closest('.ro-row').dataset.id);
+        applyOrder(cat, swap(ids, i, act === 'mv-up' ? i - 1 : i + 1));
+        break;
+      }
       case 'jump': e.preventDefault(); document.getElementById(`cat-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); break;
       case 'cat-edit': openCategory(id); break;
       case 'cat-new': openCategory(null); break;
@@ -749,6 +856,7 @@ function render() {
   else renderShop();
 }
 
-window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { endReorder(); render(); window.scrollTo(0, 0); });
+window.addEventListener('pagehide', flushOrder);
 refresh();
 startPolling(refresh);
