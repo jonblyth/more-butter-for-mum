@@ -1,0 +1,16 @@
+name = "more-butter-for-mum"
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+
+[assets]
+directory = "public"
+binding = "ASSETS"
+html_handling = "none"
+not_found_handling = "none"
+run_worker_first = ["/m/*", "/a/*", "/api/*", "/img/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "butter"
+database_id = "f223e071-54be-4a31-82d2-b756dd45d9fc"
+migrations_dir = "migrations"

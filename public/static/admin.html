@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f6f4f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Sort Mother">
+  <meta name="robots" content="noindex">
+  <title>Sort Mother Out</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/icon-180.png">
+  <link rel="stylesheet" href="/static/admin.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 id="page-title">Sort Mother Out</h1>
+    <p id="page-sub" class="sub"></p>
+  </header>
+
+  <main id="app"><p class="empty">Loading…</p></main>
+
+  <nav class="tabs" aria-label="Pages">
+    <a href="#shop" data-tab="shop"><span class="ico">🛒</span>List<span id="shop-badge" class="badge" hidden></span></a>
+    <a href="#house" data-tab="house"><span class="ico">🏠</span>House</a>
+    <a href="#products" data-tab="products"><span class="ico">🖼️</span>Products</a>
+    <a href="#more" data-tab="more"><span class="ico">📋</span>More</a>
+  </nav>
+
+  <!-- Product editor -->
+  <dialog id="product-dialog">
+    <form method="dialog" id="product-form" autocomplete="off">
+      <h2 id="product-dialog-title">Edit item</h2>
+
+      <div class="picture">
+        <div class="pic-preview" id="pic-preview"></div>
+        <div class="pic-actions">
+          <label class="btn">Choose picture
+            <input type="file" id="pic-file" accept="image/*" hidden>
+          </label>
+          <button type="button" id="pic-link">Paste a link</button>
+          <button type="button" id="pic-remove" class="link danger">Remove picture</button>
+          <p class="muted small hint">Or copy a picture in your browser and paste it here (⌘V).</p>
+        </div>
+      </div>
+
+      <label>Name <input name="pname" required maxlength="80"></label>
+      <label>Category on Mum's phone
+        <select name="category"></select>
+      </label>
+      <label>Location in house
+        <select name="location"></select>
+      </label>
+      <label>Aisle (number or name)
+        <input name="aisle" list="aisle-list" maxlength="30" placeholder="e.g. 7 or Bakery">
+      </label>
+      <label class="check"><input type="checkbox" name="addtolist"> Put it on the list now</label>
+
+      <div class="dialog-actions">
+        <button type="button" class="danger" id="product-delete">Delete</button>
+        <span class="spacer"></span>
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button value="save" class="primary" id="product-save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Category editor -->
+  <dialog id="category-dialog">
+    <form method="dialog" id="category-form" autocomplete="off">
+      <h2 id="category-dialog-title">Category</h2>
+      <label>Name <input name="cname" required maxlength="40"></label>
+      <div class="row">
+        <label style="flex:1">Emoji <input name="emoji" maxlength="8" placeholder="e.g. 🍰"></label>
+        <label>Colour <input name="colour" type="color"></label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="danger" id="category-delete">Delete</button>
+        <span class="spacer"></span>
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button value="save" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <datalist id="aisle-list"></datalist>
+  <datalist id="product-names"></datalist>
+
+  <script src="/static/common.js"></script>
+  <script src="/static/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,189 @@
+'use strict';
+/* Mum's picture app. */
+
+let S = null;          // { categories, products, list }
+let pending = 0;       // operations in flight; polls are ignored while > 0
+let chain = Promise.resolve();
+
+const app = $('#app');
+const listMap = () => new Map(S.list.map((l) => [l.product_id, l]));
+const qtyOf = (id) => listMap().get(id)?.qty || 0;
+const catOf = (id) => S.categories.find((c) => c.id === id);
+const initial = (name) => esc((name || '?').trim().charAt(0).toUpperCase());
+
+function picHtml(p, cat) {
+  return p.image_id
+    ? `<img src="${imgUrl(p.image_id)}" alt="" loading="lazy">`
+    : `<span class="ph" style="--c:${esc(cat?.colour || '#ffc93c')}">${cat?.emoji ? esc(cat.emoji) : initial(p.name)}</span>`;
+}
+
+/* ---------------- views ---------------- */
+
+function viewHome() {
+  const lm = listMap();
+  const total = S.list.length;
+  const tiles = S.categories.map((c) => {
+    const n = S.products.filter((p) => p.category_id === c.id && lm.has(p.id)).length;
+    return `
+      <a class="cat" href="#c/${encodeURIComponent(c.id)}" style="--c:${esc(c.colour)}">
+        ${n ? `<span class="count" aria-label="${n} on your list">${n}</span>` : ''}
+        <span class="emoji" aria-hidden="true">${esc(c.emoji)}</span>
+        <span class="cname">${esc(c.name)}</span>
+      </a>`;
+  }).join('');
+  app.innerHTML = `
+    <header class="hello">
+      <h1>Hello! 👋</h1>
+      <p>Tap a picture to choose what you'd like</p>
+    </header>
+    <nav class="cats">${tiles}</nav>
+    <div class="bottom">
+      <a class="bigbtn" href="#list">🛒 My list${total ? ` · ${total} thing${total === 1 ? '' : 's'}` : ''}</a>
+    </div>`;
+}
+
+function stepper(p, q) {
+  return `
+    <div class="stepper">
+      <button class="minus" data-act="dec" data-id="${esc(p.id)}" aria-label="One less ${esc(p.name)}">−</button>
+      <span class="n" aria-label="${q} on your list">${q}</span>
+      <button class="plus" data-act="inc" data-id="${esc(p.id)}" aria-label="One more ${esc(p.name)}">+</button>
+    </div>`;
+}
+
+function viewCategory(id) {
+  const cat = catOf(id);
+  if (!cat) { location.hash = ''; return; }
+  const items = S.products.filter((p) => p.category_id === cat.id);
+  const total = S.list.length;
+  const cards = items.map((p) => {
+    const q = qtyOf(p.id);
+    return `
+      <div class="prod ${q ? 'on' : ''}" data-card="${esc(p.id)}" style="--c:${esc(cat.colour)}">
+        <button class="pic" data-act="${q ? 'inc' : 'add'}" data-id="${esc(p.id)}" aria-label="${q ? 'One more' : 'Add'} ${esc(p.name)}">
+          ${picHtml(p, cat)}
+          ${q ? '<span class="tick" aria-hidden="true">✓</span>' : ''}
+        </button>
+        <div class="pname">${esc(p.name)}</div>
+        <div class="act">
+          ${q ? stepper(p, q) : `<button class="addbtn" data-act="add" data-id="${esc(p.id)}">Add +</button>`}
+        </div>
+      </div>`;
+  }).join('');
+  app.innerHTML = `
+    <header class="cathead" style="--c:${esc(cat.colour)}">
+      <a class="back" href="#">← Back</a>
+      <h1>${esc(cat.emoji)} ${esc(cat.name)}</h1>
+    </header>
+    ${items.length ? `<div class="grid">${cards}</div>` : '<p class="empty">Nothing here yet.</p>'}
+    <div class="bottom">
+      <a class="bigbtn" href="#list">🛒 My list${total ? ` · ${total} thing${total === 1 ? '' : 's'}` : ''}</a>
+    </div>`;
+}
+
+function viewList() {
+  const byId = new Map(S.products.map((p) => [p.id, p]));
+  const rows = S.list
+    .map((l) => ({ l, p: byId.get(l.product_id) }))
+    .filter((x) => x.p)
+    .sort((a, b) => a.p.name.localeCompare(b.p.name, 'en-GB'));
+  const html = rows.map(({ l, p }) => {
+    const cat = catOf(p.category_id);
+    return `
+      <div class="row" style="--c:${esc(cat?.colour || '#ffc93c')}">
+        <div class="thumb">${p.image_id ? `<img src="${imgUrl(p.image_id)}" alt="">` : `<span class="ph">${cat?.emoji ? esc(cat.emoji) : initial(p.name)}</span>`}</div>
+        <div class="info">
+          <div class="name">${esc(p.name)}</div>
+          <div class="who">${l.added_by === 'mum' ? 'You chose this' : 'Added for you'}</div>
+        </div>
+        ${stepper(p, l.qty)}
+      </div>`;
+  }).join('');
+  app.innerHTML = `
+    <header class="listhead">
+      <h1>🛒 My list</h1>
+      <p>${rows.length ? `${rows.length} thing${rows.length === 1 ? '' : 's'}` : 'Nothing on it yet'}</p>
+    </header>
+    ${rows.length ? `<div class="rows">${html}</div>` : '<p class="empty">Go back and tap the pictures to add things.</p>'}
+    <button class="something" data-act="other">✏️ Something else?</button>
+    ${rows.length ? '<p class="saved">✓ Your list is saved and sent automatically</p>' : ''}
+    <div class="bottom"><a class="bigbtn plain" href="#">← Back to the pictures</a></div>`;
+}
+
+function render() {
+  if (!S) return;
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith('c/')) viewCategory(h.slice(2));
+  else if (h === 'list') viewList();
+  else viewHome();
+}
+
+/* ---------------- changes ---------------- */
+
+function setQty(id, qty) {
+  qty = Math.max(0, Math.min(99, qty));
+  // Show it straight away; the server's answer replaces this.
+  const existing = S.list.find((l) => l.product_id === id);
+  if (qty === 0) S.list = S.list.filter((l) => l.product_id !== id);
+  else if (existing) existing.qty = qty;
+  else S.list.push({ product_id: id, qty, added_by: 'mum' });
+  render();
+  const card = app.querySelector(`[data-card="${CSS.escape(id)}"]`);
+  card?.classList.add('pop');
+
+  send(() => op('list.set', { product_id: id, qty }));
+}
+
+function send(fn) {
+  pending++;
+  chain = chain
+    .then(fn)
+    .then((res) => { if (pending === 1) { S = res.state; render(); } })
+    .catch((err) => {
+      toast(err.status === 403 ? 'This link has stopped working' : "Couldn't save — please check the internet", { kind: 'error' });
+      return refresh(true);
+    })
+    .finally(() => { pending--; });
+}
+
+async function refresh(force = false) {
+  if (pending && !force) return;
+  try {
+    const next = await getState();
+    if (pending && !force) return;
+    const changed = JSON.stringify(next) !== JSON.stringify(S);
+    S = next;
+    if (changed) render();
+  } catch (err) {
+    if (!S) app.innerHTML = `<p class="empty">${err.status === 403 ? 'This link doesn\'t work. Please ask for a new one.' : "Can't reach the shopping list.<br>Please check the internet and try again."}</p>`;
+  }
+}
+
+app.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const { act, id } = el.dataset;
+  if (act === 'add') {
+    setQty(id, 1);
+    const p = S.products.find((x) => x.id === id);
+    toast(`✓ ${p?.name || 'Added'} is on your list`);
+  } else if (act === 'inc') setQty(id, qtyOf(id) + 1);
+  else if (act === 'dec') {
+    const q = qtyOf(id);
+    if (q === 1) {
+      const p = S.products.find((x) => x.id === id);
+      setQty(id, 0);
+      toast(`${p?.name || 'It'} taken off`, { undo: () => setQty(id, 1) });
+    } else setQty(id, q - 1);
+  } else if (act === 'other') {
+    const name = (prompt('What else would you like?') || '').trim();
+    if (!name) return;
+    toast(`✓ ${name} is on your list`);
+    send(() => op('request.add', { name }));
+  }
+});
+
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+
+refresh();
+startPolling(refresh);

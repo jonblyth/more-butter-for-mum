@@ -172,3 +172,56 @@ dialog label input, dialog label select { color: var(--text); }
   display: flex; gap: 12px; align-items: center; z-index: 20; max-width: 92vw;
 }
 .toast button { background: none; border: none; color: inherit; text-decoration: underline; min-height: 0; padding: 0; font-weight: 600; }
+
+/* ---- Additions for the shared, picture version ---- */
+.tabs a { font-size: .75rem; }
+.thumb {
+  width: 44px; height: 44px; flex: none; border-radius: 8px; background: #fff;
+  display: grid; place-items: center; overflow: hidden; border: 1px solid var(--line);
+}
+.thumb img { width: 100%; height: 100%; object-fit: contain; }
+.thumb .ph { font-size: 1.2rem; }
+.from-mum {
+  display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .02em;
+  background: #ff6fa5; color: #fff; border-radius: 6px; padding: 1px 6px; margin-left: 4px; vertical-align: 2px;
+}
+.qty-chip { font-weight: 700; color: var(--need); background: none; border: 1px solid var(--line); min-height: 30px; padding: 2px 8px; }
+
+/* Products page */
+.cat-head { display: flex; align-items: center; gap: 8px; }
+.cat-head .dot { width: 14px; height: 14px; border-radius: 7px; background: var(--c); flex: none; }
+.cat-head h2 { flex: 1; margin: 0; }
+.cat-head button { min-height: 32px; padding: 2px 8px; font-size: .85rem; }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin-top: 8px; }
+.pcard {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px;
+  display: flex; flex-direction: column; gap: 4px; cursor: pointer; text-align: center; min-height: 0;
+}
+.pcard .img { aspect-ratio: 1; background: #fff; border-radius: 8px; display: grid; place-items: center; overflow: hidden; }
+.pcard .img img { width: 100%; height: 100%; object-fit: contain; }
+.pcard .img .ph { font-size: 1.6rem; color: #999; }
+.pcard .pn { font-size: .85rem; font-weight: 600; overflow-wrap: anywhere; line-height: 1.2; }
+.pcard.nopic .img { outline: 2px dashed var(--need); outline-offset: -2px; }
+.pcard.addcard { border-style: dashed; color: var(--accent); justify-content: center; font-weight: 600; }
+.pcard.addcard .img { background: transparent; font-size: 2rem; }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px; margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
+.chips a { flex: none; text-decoration: none; color: inherit; border: 1px solid var(--line); background: var(--card); border-radius: 20px; padding: 6px 12px; font-size: .9rem; white-space: nowrap; }
+
+/* Product dialog */
+dialog { max-height: 92vh; overflow-y: auto; }
+.picture { display: flex; gap: 12px; align-items: flex-start; }
+.pic-preview {
+  width: 112px; height: 112px; flex: none; border-radius: 12px; background: #fff; border: 1px solid var(--line);
+  display: grid; place-items: center; overflow: hidden; color: #999; font-size: .8rem; text-align: center;
+}
+.pic-preview img { width: 100%; height: 100%; object-fit: contain; }
+.pic-preview.drag { outline: 3px dashed var(--accent); }
+.pic-actions { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.pic-actions .btn { display: inline-flex; align-items: center; color: var(--text); }
+.pic-actions .hint { margin: 0; }
+dialog label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--text); }
+dialog label.check input { width: 20px; height: 20px; }
+
+.linkbox { word-break: break-all; font-family: ui-monospace, Menlo, monospace; font-size: .8rem; background: var(--bg); padding: 8px; border-radius: 8px; border: 1px solid var(--line); }
+.toast.error { background: var(--danger); color: #fff; }
+.thumb.ph-only { background: transparent; }
