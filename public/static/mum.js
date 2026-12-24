@@ -34,6 +34,7 @@ setInterval(() => {
 
 
 let draft = ''; // what Mum is typing, kept across refreshes
+let quiet = false; // true after she deletes a letter: no suggestions until she types again
 
 function requestBox() {
   return `
@@ -41,7 +42,7 @@ function requestBox() {
       <label for="ask-text">✏️ Anything else?</label>
       <p>Type anything you'd like that isn't in the pictures.</p>
       <div class="ask-field">
-        <div id="ask-suggest" aria-live="polite">${suggestHtml(draft)}</div>
+        <div id="ask-suggest" aria-live="polite">${quiet ? '' : suggestHtml(draft)}</div>
         <input id="ask-text" name="text" maxlength="80" autocapitalize="sentences" enterkeyhint="send"
                placeholder="Type it here…" value="${esc(draft)}">
       </div>
@@ -255,8 +256,10 @@ app.addEventListener('click', (e) => {
 
 app.addEventListener('input', (e) => {
   if (e.target.id !== 'ask-text') return;
+  const deleted = e.target.value.length < draft.length || /^delete/.test(e.inputType || '');
   draft = e.target.value;
-  $('#ask-suggest').innerHTML = suggestHtml(draft);
+  quiet = deleted;
+  $('#ask-suggest').innerHTML = quiet ? '' : suggestHtml(draft);
 });
 
 // Tapping a suggestion mustn't close the keyboard first (the page would jump under her finger).
