@@ -182,3 +182,9 @@ main { max-width: 760px; margin: 0 auto; padding: calc(env(safe-area-inset-top) 
 }
 .ask input:focus { outline: none; border-color: var(--go); box-shadow: 0 0 0 4px rgba(46,158,91,.2); }
 .ask .bigbtn { min-height: 60px; font-size: 1.2rem; }
+
+/* Emoji next to "Hello Mum!" */
+.hello-emoji { display: inline-block; min-width: 1.2em; }
+.hello-emoji.swap { animation: hello-in .5s ease-out; }
+@keyframes hello-in { from { opacity: 0; transform: scale(.4) rotate(-15deg); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hello-emoji.swap { animation: none; } }

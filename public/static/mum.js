@@ -19,6 +19,20 @@ function picHtml(p, cat) {
 
 /* ---------------- views ---------------- */
 
+// Affectionate emoji that take turns next to "Hello Mum!"
+const HELLO_EMOJI = ['👋', '💕', '🥰', '🌷', '😘', '🤗', '💐', '💖', '🌸', '😊', '☀️', '❤️'];
+let helloIdx = 0;
+setInterval(() => {
+  helloIdx = (helloIdx + 1) % HELLO_EMOJI.length;
+  const el = document.getElementById('hello-emoji');
+  if (!el) return;
+  el.classList.remove('swap');
+  void el.offsetWidth; // restart the animation
+  el.textContent = HELLO_EMOJI[helloIdx];
+  el.classList.add('swap');
+}, 3000);
+
+
 let draft = ''; // what Mum is typing, kept across refreshes
 
 function requestBox() {
@@ -47,7 +61,7 @@ function viewHome() {
   }).join('');
   app.innerHTML = `
     <header class="hello">
-      <h1>Hello! 👋</h1>
+      <h1>Hello Mum! <span class="hello-emoji" id="hello-emoji" aria-hidden="true">${HELLO_EMOJI[helloIdx]}</span></h1>
       <p>Tap a picture to choose what you'd like</p>
     </header>
     <nav class="cats">${tiles}</nav>
