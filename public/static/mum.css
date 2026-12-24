@@ -188,3 +188,33 @@ main { max-width: 760px; margin: 0 auto; padding: calc(env(safe-area-inset-top) 
 .hello-emoji.swap { animation: hello-in .5s ease-out; }
 @keyframes hello-in { from { opacity: 0; transform: scale(.4) rotate(-15deg); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .hello-emoji.swap { animation: none; } }
+
+/* "Do you mean…?" pop-up above the Anything else box */
+.ask-field { position: relative; }
+.suggest {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); z-index: 20;
+  background: #fff; border: 3px solid var(--go); border-radius: 18px; padding: 10px;
+  box-shadow: 0 10px 28px rgba(0,0,0,.22);
+  display: flex; flex-direction: column; gap: 8px;
+  animation: sg-in .18s ease-out;
+}
+.suggest::after {
+  content: ''; position: absolute; left: 28px; bottom: -11px; width: 18px; height: 18px;
+  background: #fff; border-right: 3px solid var(--go); border-bottom: 3px solid var(--go); transform: rotate(45deg);
+}
+.ask-field:not(:focus-within) .suggest { display: none; }
+@keyframes sg-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.sg-title { font-weight: 800; font-size: 1.1rem; padding: 0 4px; }
+.sg-row { display: flex; align-items: center; gap: 10px; }
+.sg-thumb { width: 54px; height: 54px; flex: none; border-radius: 12px; overflow: hidden; background: #fff; display: grid; place-items: center; }
+.sg-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.sg-thumb .ph { width: 100%; height: 100%; display: grid; place-items: center; background: var(--c); color: #fff; font-size: 1.4rem; font-weight: 800; }
+.sg-name { flex: 1; min-width: 0; font-weight: 800; font-size: 1.1rem; overflow-wrap: anywhere; }
+.sg-name small { display: block; font-weight: 600; font-size: .85rem; color: var(--go-dark); }
+.sg-add {
+  min-width: 84px; min-height: 54px; border: none; border-radius: 14px;
+  background: var(--go); color: #fff; font-weight: 800; font-size: 1.15rem;
+  box-shadow: 0 4px 0 var(--go-dark);
+}
+.sg-add:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--go-dark); }
+@media (prefers-reduced-motion: reduce) { .suggest { animation: none; } }

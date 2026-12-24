@@ -40,10 +40,50 @@ function requestBox() {
     <form class="ask" id="ask" autocomplete="off">
       <label for="ask-text">✏️ Anything else?</label>
       <p>Type anything you'd like that isn't in the pictures.</p>
-      <input id="ask-text" name="text" maxlength="80" autocapitalize="sentences" enterkeyhint="send"
-             placeholder="Type it here…" value="${esc(draft)}">
+      <div class="ask-field">
+        <div id="ask-suggest" aria-live="polite">${suggestHtml(draft)}</div>
+        <input id="ask-text" name="text" maxlength="80" autocapitalize="sentences" enterkeyhint="send"
+               placeholder="Type it here…" value="${esc(draft)}">
+      </div>
       <button class="bigbtn">Add to my list</button>
     </form>`;
+}
+
+/* "Do you mean…?" — things she can already pick that match what she's typing. */
+const norm = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').trim();
+const stem = (w) => (w.length > 4 && w.endsWith('es') ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w);
+
+function matches(typed) {
+  const q = norm(typed);
+  if (q.length < 2) return [];
+  const qWords = q.split(/\s+/).map(stem);
+  const found = [];
+  for (const p of S.products) {
+    const n = norm(p.name);
+    const nWords = n.split(/\s+/).map(stem);
+    const hit = n.includes(q) || qWords.every((w) => nWords.some((x) => x.startsWith(w)));
+    if (!hit) continue;
+    const score = n === q ? 0 : n.startsWith(q) ? 1 : 2;
+    found.push({ p, score });
+  }
+  return found.sort((a, b) => a.score - b.score || a.p.name.length - b.p.name.length).slice(0, 3).map((f) => f.p);
+}
+
+function suggestHtml(typed) {
+  if (!S) return '';
+  const list = matches(typed);
+  if (!list.length) return '';
+  const rows = list.map((p) => {
+    const cat = catOf(p.category_id);
+    const q = qtyOf(p.id);
+    return `
+      <div class="sg-row">
+        <span class="sg-thumb" style="--c:${esc(cat?.colour || '#ffc93c')}">${p.image_id ? `<img src="${imgUrl(p.image_id)}" alt="">` : `<span class="ph">${cat?.emoji ? esc(cat.emoji) : initial(p.name)}</span>`}</span>
+        <span class="sg-name">${esc(p.name)}${q ? `<small>On your list ×${q}</small>` : ''}</span>
+        <button type="button" class="sg-add" data-act="sg-add" data-id="${esc(p.id)}">${q ? '+1' : 'Add'}</button>
+      </div>`;
+  }).join('');
+  return `<div class="suggest"><div class="sg-title">Do you mean…?</div>${rows}</div>`;
 }
 
 
@@ -192,7 +232,13 @@ app.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const { act, id } = el.dataset;
-  if (act === 'add') {
+  if (act === 'sg-add') {
+    const p = S.products.find((x) => x.id === id);
+    draft = '';
+    document.activeElement?.blur();
+    setQty(id, qtyOf(id) + 1);
+    toast(`✓ ${p?.name || 'It'} is on your list`);
+  } else if (act === 'add') {
     setQty(id, 1);
     const p = S.products.find((x) => x.id === id);
     toast(`✓ ${p?.name || 'Added'} is on your list`);
@@ -207,7 +253,14 @@ app.addEventListener('click', (e) => {
   }
 });
 
-app.addEventListener('input', (e) => { if (e.target.id === 'ask-text') draft = e.target.value; });
+app.addEventListener('input', (e) => {
+  if (e.target.id !== 'ask-text') return;
+  draft = e.target.value;
+  $('#ask-suggest').innerHTML = suggestHtml(draft);
+});
+
+// Tapping a suggestion mustn't close the keyboard first (the page would jump under her finger).
+app.addEventListener('mousedown', (e) => { if (e.target.closest('.suggest button')) e.preventDefault(); });
 
 app.addEventListener('submit', (e) => {
   e.preventDefault();
