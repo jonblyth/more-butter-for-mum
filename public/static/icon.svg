@@ -15,6 +15,7 @@
     <radialGradient id="seqGold" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#fff6c4"/><stop offset=".55" stop-color="#ffcf3f"/><stop offset="1" stop-color="#b8860b"/></radialGradient>
     <radialGradient id="seqGold2" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#d99a10"/></radialGradient>
     <radialGradient id="seqSilver" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#d9dde6"/><stop offset="1" stop-color="#8d93a0"/></radialGradient>
+    <linearGradient id="carrier" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffa53a"/><stop offset=".55" stop-color="#ff7f11"/><stop offset="1" stop-color="#ea6200"/></linearGradient>
   </defs>
   <rect width="512" height="512" fill="url(#bg)"/>
   <rect width="512" height="512" fill="url(#glow)"/>
@@ -65,12 +66,29 @@
   <!-- smile -->
   <path d="M202 262 Q222 282 242 262" stroke="#c2476a" stroke-width="6" stroke-linecap="round" fill="none"/>
 
-  <!-- shopping bag -->
+  <!-- orange supermarket carrier bag -->
   <g transform="translate(-14 -22) rotate(-8 384 410)">
-    <path d="M344 344 C344 286 424 286 424 344" stroke="#2b2118" stroke-width="11" fill="none" stroke-linecap="round"/>
-    <path d="M304 340 L464 340 L476 486 L292 486 Z" fill="#ffffff" stroke="#ffffff" stroke-width="10" stroke-linejoin="round"/>
-    <rect x="300" y="336" width="168" height="26" fill="#ff4f8b"/>
-    <circle cx="344" cy="349" r="6" fill="#2b2118"/><circle cx="424" cy="349" r="6" fill="#2b2118"/>
-    <path d="M384 448 C350 424 356 392 376 396 C381 397 384 402 384 406 C384 402 387 397 392 396 C412 392 418 424 384 448 Z" fill="#ff4f8b"/>
+    <!-- shopping peeking out of the top -->
+    <g transform="rotate(14 372 300)">
+      <rect x="352" y="226" width="34" height="120" rx="17" fill="#e3a557"/>
+      <path d="M358 250 l20 -8 M358 272 l20 -8 M358 294 l20 -8" stroke="#b97a2e" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <path d="M392 334 C384 300 396 270 420 262 C414 284 418 300 426 312 C432 290 448 278 462 278 C450 296 448 318 444 336 Z" fill="#43a047"/>
+    <path d="M404 334 C402 308 410 290 422 282" stroke="#2e7d32" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <!-- the bag -->
+    <path fill-rule="evenodd" fill="url(#carrier)" d="
+      M300 486 L296 372 Q296 352 308 340 L318 300 Q322 286 336 286 L348 286 Q360 286 359 300 L356 338
+      Q384 364 412 338 L409 300 Q408 286 420 286 L432 286 Q446 286 450 300 L460 340 Q472 352 472 372 L468 486
+      Q384 498 300 486 Z
+      M332 300 Q338 296 344 300 L342 322 Q336 326 330 322 Z
+      M424 300 Q430 296 436 300 L438 322 Q432 326 426 322 Z"/>
+    <!-- creases and plastic sheen -->
+    <g fill="none" stroke-linecap="round">
+      <path d="M320 380 C330 420 324 450 332 478" stroke="#d65a00" stroke-width="4" opacity=".55"/>
+      <path d="M440 372 C432 404 446 436 438 476" stroke="#d65a00" stroke-width="4" opacity=".55"/>
+      <path d="M352 352 Q384 372 418 352" stroke="#d65a00" stroke-width="4" opacity=".45"/>
+      <path d="M312 352 C306 392 310 430 312 466" stroke="#fff" stroke-width="7" opacity=".35"/>
+      <path d="M392 392 C402 410 400 432 408 452" stroke="#fff" stroke-width="5" opacity=".22"/>
+    </g>
   </g>
 </svg>
