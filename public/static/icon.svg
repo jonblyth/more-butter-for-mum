@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4b1d6e"/><stop offset="1" stop-color="#c2477f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.45" cy="0.42" r="0.5">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e6e9ee"/><stop offset="1" stop-color="#b9bec8"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#ffd34d"/><stop offset="1" stop-color="#f0a500"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#glow)"/>
+
+  <!-- sparkles -->
+  <g fill="url(#gold)">
+    <path d="M412,58 Q412,104 458,104 Q412,104 412,150 Q412,104 366,104 Q412,104 412,58 Z"/>
+    <path d="M466,166 Q466,188 488,188 Q466,188 466,210 Q466,188 444,188 Q466,188 466,166 Z"/>
+    <path d="M86,88 Q86,118 116,118 Q86,118 86,148 Q86,118 56,118 Q86,118 86,88 Z"/>
+    <path d="M58,233 Q58,248 73,248 Q58,248 58,263 Q58,248 43,248 Q58,248 58,233 Z"/>
+    <path d="M352,38 Q352,52 366,52 Q352,52 352,66 Q352,52 338,52 Q352,52 352,38 Z"/>
+  </g>
+  <g fill="#fff" opacity=".9">
+    <path d="M140,49 Q140,58 149,58 Q140,58 140,67 Q140,58 131,58 Q140,58 140,49 Z"/><path d="M470,292 Q470,300 478,300 Q470,300 470,308 Q470,300 462,300 Q470,300 470,292 Z"/><path d="M40,373 Q40,380 47,380 Q40,380 40,387 Q40,380 33,380 Q40,380 40,373 Z"/>
+  </g>
+
+  <!-- cardigan -->
+  <path d="M96 512 C96 392 148 334 222 334 C296 334 348 392 348 512 Z" fill="#ff7a9c"/>
+  <g fill="#ffd1dc"><circle cx="222" cy="392" r="6"/><circle cx="222" cy="430" r="6"/><circle cx="222" cy="468" r="6"/></g>
+  <!-- hair (back of the bob) -->
+  <path d="M126 302 C114 196 140 106 222 104 C304 106 330 196 318 302 Q306 322 284 314 L160 314 Q138 322 126 302 Z" fill="url(#hair)"/>
+  <!-- neck -->
+  <rect x="200" y="280" width="44" height="60" rx="18" fill="#efc2a4"/>
+  <!-- pearls -->
+  <g fill="#fffaf0" stroke="#e7dcc8" stroke-width="1.5">
+    <circle cx="259.6" cy="350.3" r="6.5"/>
+<circle cx="253.7" cy="358.3" r="6.5"/>
+<circle cx="244.9" cy="364.6" r="6.5"/>
+<circle cx="234.0" cy="368.6" r="6.5"/>
+<circle cx="222.0" cy="370.0" r="6.5"/>
+<circle cx="210.0" cy="368.6" r="6.5"/>
+<circle cx="199.1" cy="364.6" r="6.5"/>
+<circle cx="190.3" cy="358.3" r="6.5"/>
+<circle cx="184.4" cy="350.3" r="6.5"/>
+  </g>
+  <!-- face -->
+  <ellipse cx="222" cy="214" rx="74" ry="84" fill="#f8d5bd"/>
+  <!-- fringe -->
+  <path d="M146 214 C142 150 180 120 222 120 C264 120 302 150 298 214 C286 192 266 182 248 184 C238 174 222 172 206 180 C188 176 164 188 146 214 Z" fill="url(#hair)"/>
+  <path d="M176 150 C196 134 236 130 262 142" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".6"/>
+  <!-- cheeks -->
+  <circle cx="170" cy="250" r="15" fill="#ff8fab" opacity=".55"/>
+  <circle cx="274" cy="250" r="15" fill="#ff8fab" opacity=".55"/>
+  <!-- glasses -->
+  <g fill="#ffffff" fill-opacity=".22" stroke="#c9952b" stroke-width="5">
+    <circle cx="190" cy="222" r="25"/><circle cx="254" cy="222" r="25"/>
+  </g>
+  <path d="M215 220 Q222 214 229 220" stroke="#c9952b" stroke-width="5" fill="none"/>
+  <!-- smiling closed eyes -->
+  <g stroke="#4a3b35" stroke-width="5.5" stroke-linecap="round" fill="none">
+    <path d="M178 226 Q190 212 202 226"/><path d="M242 226 Q254 212 266 226"/>
+  </g>
+  <!-- smile -->
+  <path d="M202 262 Q222 282 242 262" stroke="#c2476a" stroke-width="6" stroke-linecap="round" fill="none"/>
+
+  <!-- shopping bag -->
+  <g transform="translate(-14 -22) rotate(-8 384 410)">
+    <path d="M344 344 C344 286 424 286 424 344" stroke="#2b2118" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <path d="M304 340 L464 340 L476 486 L292 486 Z" fill="#ffffff" stroke="#ffffff" stroke-width="10" stroke-linejoin="round"/>
+    <rect x="300" y="336" width="168" height="26" fill="#ff4f8b"/>
+    <circle cx="344" cy="349" r="6" fill="#2b2118"/><circle cx="424" cy="349" r="6" fill="#2b2118"/>
+    <path d="M384 448 C350 424 356 392 376 396 C381 397 384 402 384 406 C384 402 387 397 392 396 C412 392 418 424 384 448 Z" fill="#ff4f8b"/>
+  </g>
+</svg>
