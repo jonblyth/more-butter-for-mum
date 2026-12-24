@@ -82,8 +82,10 @@ function locationOptions(selected, { includeNone = false, placeholder = null } =
   html += `<option value="${NEW_LOC}">+ New location…</option>`;
   return html;
 }
-function categoryOptions(selected) {
-  return `<option value="" ${!selected ? 'selected' : ''}>— Not shown to Mum —</option>` +
+const MISC = '__misc__';
+function categoryOptions(selected, misc = false) {
+  return `<option value="${MISC}" ${!selected && misc ? 'selected' : ''}>✨ Special request (sort out later)</option>` +
+    `<option value="" ${!selected && !misc ? 'selected' : ''}>— Not shown to Mum —</option>` +
     S.categories.map((c) => `<option value="${esc(c.id)}" ${c.id === selected ? 'selected' : ''}>${esc(c.emoji)} ${esc(c.name)}</option>`).join('');
 }
 
@@ -142,7 +144,7 @@ function renderShop() {
 function shopRow(p, noAisle) {
   const l = L.get(p.id);
   const cat = CAT.get(p.category_id);
-  const where = [cat ? `${cat.emoji} ${cat.name}` : '', p.location].filter(Boolean).join(' · ');
+  const where = [cat ? `${cat.emoji} ${cat.name}` : p.misc ? '✨ Special request' : '', p.location].filter(Boolean).join(' · ');
   return `
     <li class="item shop-item ${l.in_basket ? 'got' : ''}" data-act="tick" data-id="${esc(p.id)}">
       <span class="tick">${l.in_basket ? '✓' : ''}</span>
@@ -233,7 +235,7 @@ function houseSection(title, items, extraClass = '') {
 function renderHouse() {
   const placed = (p) => p.location && S.locations.includes(p.location);
   // Products in Mum's categories only appear here once they're given a location.
-  const unplaced = S.products.filter((p) => !placed(p) && !p.category_id);
+  const unplaced = S.products.filter((p) => !placed(p) && !p.category_id && !p.misc);
   const hiddenCat = S.products.filter((p) => !placed(p) && p.category_id).length;
 
   $('#page-title').textContent = 'Sort Mother Out';
@@ -276,7 +278,20 @@ function renderProducts() {
   $('#page-title').textContent = "Mum's pictures";
   $('#page-sub').textContent = `${total} item${total === 1 ? '' : 's'} on Mum's phone${noPic ? ` · ${noPic} without a picture` : ''}`;
 
-  let html = `<div class="chips">${S.categories.map((c) => `<a href="#products" data-act="jump" data-id="${esc(c.id)}">${esc(c.emoji)} ${esc(c.name)}</a>`).join('')}</div>`;
+  const misc = S.products.filter((p) => p.misc).sort(byName);
+  let html = `<div class="chips">${misc.length ? `<a href="#products" data-act="jump" data-id="misc">✨ Special requests (${misc.length})</a>` : ''}${S.categories.map((c) => `<a href="#products" data-act="jump" data-id="${esc(c.id)}">${esc(c.emoji)} ${esc(c.name)}</a>`).join('')}</div>`;
+
+  if (misc.length) {
+    html += `
+      <section class="section misc" id="cat-misc">
+        <div class="cat-head" style="--c:#d9a514">
+          <span class="dot"></span>
+          <h2>✨ Special requests <span class="count">${misc.length}</span></h2>
+        </div>
+        <p class="muted small">Things Mum typed in herself. Tap one to give it a category (and a picture) so it shows on her phone next time.</p>
+        <div class="pgrid">${misc.map(pcard).join('')}</div>
+      </section>`;
+  }
 
   S.categories.forEach((c, i) => {
     const items = catItems(c.id); // already in Mum's order
@@ -300,7 +315,7 @@ function renderProducts() {
       </section>`;
   });
 
-  const others = S.products.filter((p) => !p.category_id).sort(byName);
+  const others = S.products.filter((p) => !p.category_id && !p.misc).sort(byName);
   html += `
     <section class="section">
       <details>
@@ -537,7 +552,7 @@ function openProduct(id, { category_id = '' } = {}) {
   editing = { id: p?.id || null, image_id: p?.image_id || null, blob: null, blobUrl: null };
   $('#product-dialog-title').textContent = p ? 'Edit item' : 'New item';
   pForm.pname.value = p?.name || '';
-  pForm.category.innerHTML = categoryOptions(p ? p.category_id : category_id);
+  pForm.category.innerHTML = categoryOptions(p ? p.category_id : category_id, !!p?.misc);
   pForm.location.innerHTML = locationOptions(p?.location || '', { includeNone: true });
   pForm.aisle.value = p?.aisle || '';
   pForm.addtolist.checked = p ? qtyOf(p.id) > 0 : false;
@@ -609,7 +624,8 @@ pForm.addEventListener('submit', async (e) => {
     if (editing.blob) image_id = await uploadImage(editing.blob);
     const fields = {
       name: pForm.pname.value.trim(),
-      category_id: pForm.category.value || null,
+      category_id: pForm.category.value && pForm.category.value !== MISC ? pForm.category.value : null,
+      misc: pForm.category.value === MISC ? 1 : 0,
       location: pForm.location.value === NEW_LOC ? '' : pForm.location.value,
       aisle: pForm.aisle.value.trim(),
       image_id,

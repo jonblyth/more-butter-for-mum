@@ -237,3 +237,7 @@ dialog label.check input { width: 20px; height: 20px; }
 .ro-row.dragging .handle { cursor: grabbing; }
 .ro-actions { margin-top: 4px; }
 .section .link.small { margin-top: 6px; font-size: .9rem; }
+
+/* Things Mum typed in */
+.section.misc { background: rgba(217,165,20,.12); border: 1px solid rgba(217,165,20,.45); border-radius: var(--radius); padding: 10px; }
+.section.misc .pcard.nopic .img { outline-color: #d9a514; }

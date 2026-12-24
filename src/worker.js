@@ -197,7 +197,7 @@ async function getState(env, role) {
 
   const [cats, prods, list, checks, locs, shops, items] = await db.batch([
     db.prepare('SELECT * FROM categories ORDER BY sort, name'),
-    db.prepare('SELECT id, name, category_id, location, aisle, image_id FROM products ORDER BY sort, name COLLATE NOCASE'),
+    db.prepare('SELECT id, name, category_id, location, aisle, image_id, misc FROM products ORDER BY sort, name COLLATE NOCASE'),
     db.prepare('SELECT product_id, qty, added_by, in_basket, updated_at FROM list'),
     db.prepare('SELECT product_id FROM checks'),
     db.prepare('SELECT name FROM locations ORDER BY sort, name'),
@@ -261,8 +261,8 @@ async function findOrCreate(env, name, fields = {}) {
   if (existing) return { product: existing, created: false };
   const id = newId();
   const category = fields.category_id || null;
-  await env.DB.prepare('INSERT INTO products (id, name, category_id, location, aisle, image_id, sort) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, name, category, str(fields.location), str(fields.aisle, 30), fields.image_id || null, await nextSort(env, category))
+  await env.DB.prepare('INSERT INTO products (id, name, category_id, location, aisle, image_id, sort, misc) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, name, category, str(fields.location), str(fields.aisle, 30), fields.image_id || null, await nextSort(env, category), fields.misc && !category ? 1 : 0)
     .run();
   return { product: await product(env, id), created: true };
 }
@@ -272,7 +272,7 @@ const MUM_OPS = {
 
   // Mum asks for something that isn't in the pictures.
   async 'request.add'(env, b, role) {
-    const { product: p } = await findOrCreate(env, b.name);
+    const { product: p } = await findOrCreate(env, b.name, { misc: 1 });
     const row = await env.DB.prepare('SELECT qty FROM list WHERE product_id = ?').bind(p.id).first();
     await setListQty(env, p.id, (row?.qty || 0) + 1, role);
     return { id: p.id };
@@ -324,11 +324,13 @@ const OPS = {
       aisle: 'aisle' in f ? str(f.aisle, 30) : p.aisle,
       image_id: 'image_id' in f ? (f.image_id || null) : p.image_id,
     };
+    // Giving it a real category files it away; otherwise keep (or set) the miscellaneous flag.
+    next.misc = next.category_id ? 0 : ('misc' in f ? (f.misc ? 1 : 0) : p.misc);
     const clash = await env.DB.prepare('SELECT id FROM products WHERE name = ? COLLATE NOCASE AND id != ?').bind(next.name, p.id).first();
     if (clash) bad(`Another item is already called "${next.name}"`);
     const sort = next.category_id === p.category_id ? p.sort : await nextSort(env, next.category_id);
-    await env.DB.prepare('UPDATE products SET name = ?, category_id = ?, location = ?, aisle = ?, image_id = ?, sort = ? WHERE id = ?')
-      .bind(next.name, next.category_id, next.location, next.aisle, next.image_id, sort, p.id).run();
+    await env.DB.prepare('UPDATE products SET name = ?, category_id = ?, location = ?, aisle = ?, image_id = ?, sort = ?, misc = ? WHERE id = ?')
+      .bind(next.name, next.category_id, next.location, next.aisle, next.image_id, sort, next.misc, p.id).run();
     if (p.image_id !== next.image_id) await dropImageIfUnused(env, p.image_id);
   },
 
@@ -481,11 +483,11 @@ async function importAll(env, data) {
     await db.batch(tables.map((t) => db.prepare(`DELETE FROM ${t}`)));
     const ins = (table, rows, cols) => rows.map((r) =>
       db.prepare(`INSERT INTO ${table} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`)
-        .bind(...cols.map((c) => r[c] ?? null)));
+        .bind(...cols.map((c) => r[c] ?? (c === 'misc' || c === 'sort' ? 0 : null))));
     await runChunked(db, [
       ...ins('categories', data.categories || [], ['id', 'name', 'emoji', 'colour', 'sort']),
       ...ins('locations', data.locations || [], ['name', 'sort']),
-      ...ins('products', data.products || [], ['id', 'name', 'category_id', 'location', 'aisle', 'image_id', 'sort', 'created_at']),
+      ...ins('products', data.products || [], ['id', 'name', 'category_id', 'location', 'aisle', 'image_id', 'sort', 'created_at', 'misc']),
       ...ins('list', data.list || [], ['product_id', 'qty', 'added_by', 'in_basket', 'updated_at']),
       ...ins('checks', data.checks || [], ['product_id']),
       ...ins('shops', data.shops || [], ['id', 'date']),

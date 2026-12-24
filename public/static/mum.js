@@ -19,6 +19,20 @@ function picHtml(p, cat) {
 
 /* ---------------- views ---------------- */
 
+let draft = ''; // what Mum is typing, kept across refreshes
+
+function requestBox() {
+  return `
+    <form class="ask" id="ask" autocomplete="off">
+      <label for="ask-text">✏️ Anything else?</label>
+      <p>Type anything you'd like that isn't in the pictures.</p>
+      <input id="ask-text" name="text" maxlength="80" autocapitalize="sentences" enterkeyhint="send"
+             placeholder="Type it here…" value="${esc(draft)}">
+      <button class="bigbtn">Add to my list</button>
+    </form>`;
+}
+
+
 function viewHome() {
   const lm = listMap();
   const total = S.list.length;
@@ -37,6 +51,7 @@ function viewHome() {
       <p>Tap a picture to choose what you'd like</p>
     </header>
     <nav class="cats">${tiles}</nav>
+    ${requestBox()}
     <div class="bottom">
       <a class="bigbtn" href="#list">🛒 My list${total ? ` · ${total} thing${total === 1 ? '' : 's'}` : ''}</a>
     </div>`;
@@ -105,7 +120,7 @@ function viewList() {
       <p>${rows.length ? `${rows.length} thing${rows.length === 1 ? '' : 's'}` : 'Nothing on it yet'}</p>
     </header>
     ${rows.length ? `<div class="rows">${html}</div>` : '<p class="empty">Go back and tap the pictures to add things.</p>'}
-    <button class="something" data-act="other">✏️ Something else?</button>
+    ${requestBox()}
     ${rows.length ? '<p class="saved">✓ Your list is saved and sent automatically</p>' : ''}
     <div class="bottom"><a class="bigbtn plain" href="#">← Back to the pictures</a></div>`;
 }
@@ -153,7 +168,7 @@ async function refresh(force = false) {
     if (pending && !force) return;
     const changed = JSON.stringify(next) !== JSON.stringify(S);
     S = next;
-    if (changed) render();
+    if (changed && document.activeElement?.id !== 'ask-text') render();
   } catch (err) {
     if (!S) app.innerHTML = `<p class="empty">${err.status === 403 ? 'This link doesn\'t work. Please ask for a new one.' : "Can't reach the shopping list.<br>Please check the internet and try again."}</p>`;
   }
@@ -175,12 +190,22 @@ app.addEventListener('click', (e) => {
       setQty(id, 0);
       toast(`${p?.name || 'It'} taken off`, { undo: () => setQty(id, 1) });
     } else setQty(id, q - 1);
-  } else if (act === 'other') {
-    const name = (prompt('What else would you like?') || '').trim();
-    if (!name) return;
-    toast(`✓ ${name} is on your list`);
-    send(() => op('request.add', { name }));
   }
+});
+
+app.addEventListener('input', (e) => { if (e.target.id === 'ask-text') draft = e.target.value; });
+
+app.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (e.target.id !== 'ask') return;
+  const input = $('#ask-text');
+  const name = input.value.trim();
+  if (!name) { input.focus(); return; }
+  draft = '';
+  input.value = '';
+  input.blur(); // put the keyboard away
+  toast(`✓ ${name} is on your list`);
+  send(() => op('request.add', { name }));
 });
 
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
