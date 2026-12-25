@@ -9,13 +9,31 @@ const app = $('#app');
 const listMap = () => new Map(S.list.map((l) => [l.product_id, l]));
 const qtyOf = (id) => listMap().get(id)?.qty || 0;
 const catOf = (id) => S.categories.find((c) => c.id === id);
-const initial = (name) => esc((name || '?').trim().charAt(0).toUpperCase());
 
-function picHtml(p, cat) {
-  return p.image_id
-    ? `<img src="${imgUrl(p.image_id)}" alt="" loading="lazy">`
-    : `<span class="ph" style="--c:${esc(cat?.colour || '#ffc93c')}">${cat?.emoji ? esc(cat.emoji) : initial(p.name)}</span>`;
+/* Lay cards out in rows. In a row that has a picture card, each card without a picture
+   gets the next picture-less item stacked under it, so the row has no gap and the
+   next row starts level. Returns rows of cells; each cell is a list of products. */
+function layoutRows(items, cols) {
+  const queue = [...items];
+  const takeNoPic = () => {
+    const i = queue.findIndex((p) => !p.image_id);
+    return i >= 0 ? queue.splice(i, 1)[0] : null;
+  };
+  const rows = [];
+  while (queue.length) {
+    const row = [];
+    while (row.length < cols && queue.length) row.push([queue.shift()]);
+    if (row.some((cell) => cell[0].image_id)) {
+      for (const cell of row) {
+        if (!cell[0].image_id) { const extra = takeNoPic(); if (extra) cell.push(extra); }
+      }
+    }
+    rows.push(row);
+  }
+  return rows;
 }
+
+const gridCols = () => Math.max(2, Math.min(4, Math.floor((Math.min(window.innerWidth, 760) - 18) / 164)));
 
 /* ---------------- views ---------------- */
 
@@ -75,11 +93,10 @@ function suggestHtml(typed) {
   const list = matches(typed);
   if (!list.length) return '';
   const rows = list.map((p) => {
-    const cat = catOf(p.category_id);
     const q = qtyOf(p.id);
     return `
       <div class="sg-row">
-        <span class="sg-thumb" style="--c:${esc(cat?.colour || '#ffc93c')}">${p.image_id ? `<img src="${imgUrl(p.image_id)}" alt="">` : `<span class="ph">${cat?.emoji ? esc(cat.emoji) : initial(p.name)}</span>`}</span>
+        ${p.image_id ? `<span class="sg-thumb"><img src="${imgUrl(p.image_id)}" alt=""></span>` : ''}
         <span class="sg-name">${esc(p.name)}${q ? `<small>On your list ×${q}</small>` : ''}</span>
         <button type="button" class="sg-add" data-act="sg-add" data-id="${esc(p.id)}">${q ? '+1' : 'Add'}</button>
       </div>`;
@@ -126,26 +143,31 @@ function viewCategory(id) {
   if (!cat) { location.hash = ''; return; }
   const items = S.products.filter((p) => p.category_id === cat.id);
   const total = S.list.length;
-  const cards = items.map((p) => {
+  const card = (p) => {
     const q = qtyOf(p.id);
+    const act = `data-act="${q ? 'inc' : 'add'}" data-id="${esc(p.id)}" aria-label="${q ? 'One more' : 'Add'} ${esc(p.name)}"`;
+    const tick = q ? '<span class="tick" aria-hidden="true">✓</span>' : '';
     return `
-      <div class="prod ${q ? 'on' : ''}" data-card="${esc(p.id)}" style="--c:${esc(cat.colour)}">
-        <button class="pic" data-act="${q ? 'inc' : 'add'}" data-id="${esc(p.id)}" aria-label="${q ? 'One more' : 'Add'} ${esc(p.name)}">
-          ${picHtml(p, cat)}
-          ${q ? '<span class="tick" aria-hidden="true">✓</span>' : ''}
-        </button>
-        <div class="pname">${esc(p.name)}</div>
+      <div class="prod ${q ? 'on' : ''} ${p.image_id ? '' : 'nopic'}" data-card="${esc(p.id)}">
+        ${p.image_id
+          ? `<button class="pic" ${act}><img src="${imgUrl(p.image_id)}" alt="" loading="lazy">${tick}</button>
+             <div class="pname">${esc(p.name)}</div>`
+          : `<button class="pname" ${act}>${esc(p.name)}${tick}</button>`}
         <div class="act">
           ${q ? stepper(p, q) : `<button class="addbtn" data-act="add" data-id="${esc(p.id)}">Add +</button>`}
         </div>
       </div>`;
-  }).join('');
+  };
+  const cols = gridCols();
+  const cards = layoutRows(items, cols)
+    .map((row) => row.map((cell) => `<div class="cell">${cell.map(card).join('')}</div>`).join(''))
+    .join('');
   app.innerHTML = `
     <header class="cathead" style="--c:${esc(cat.colour)}">
       <a class="back" href="#">← Back</a>
       <h1>${esc(cat.emoji)} ${esc(cat.name)}</h1>
     </header>
-    ${items.length ? `<div class="grid">${cards}</div>` : '<p class="empty">Nothing here yet.</p>'}
+    ${items.length ? `<div class="grid" style="--cols:${cols}">${cards}</div>` : '<p class="empty">Nothing here yet.</p>'}
     <div class="bottom">
       <a class="bigbtn" href="#list">🛒 My list${total ? ` · ${total} thing${total === 1 ? '' : 's'}` : ''}</a>
     </div>`;
@@ -157,18 +179,15 @@ function viewList() {
     .map((l) => ({ l, p: byId.get(l.product_id) }))
     .filter((x) => x.p)
     .sort((a, b) => a.p.name.localeCompare(b.p.name, 'en-GB'));
-  const html = rows.map(({ l, p }) => {
-    const cat = catOf(p.category_id);
-    return `
-      <div class="row" style="--c:${esc(cat?.colour || '#ffc93c')}">
-        <div class="thumb">${p.image_id ? `<img src="${imgUrl(p.image_id)}" alt="">` : `<span class="ph">${cat?.emoji ? esc(cat.emoji) : initial(p.name)}</span>`}</div>
+  const html = rows.map(({ l, p }) => `
+      <div class="row">
+        ${p.image_id ? `<div class="thumb"><img src="${imgUrl(p.image_id)}" alt=""></div>` : ''}
         <div class="info">
           <div class="name">${esc(p.name)}</div>
           <div class="who">${l.added_by === 'mum' ? 'You chose this' : 'Added for you'}</div>
         </div>
         ${stepper(p, l.qty)}
-      </div>`;
-  }).join('');
+      </div>`).join('');
   app.innerHTML = `
     <header class="listhead">
       <h1>🛒 My list</h1>
@@ -279,6 +298,11 @@ app.addEventListener('submit', (e) => {
 });
 
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+let lastCols = gridCols();
+window.addEventListener('resize', () => {
+  const c = gridCols();
+  if (c !== lastCols && location.hash.startsWith('#c/') && document.activeElement?.id !== 'ask-text') { lastCols = c; render(); }
+});
 
 refresh();
 startPolling(refresh);
