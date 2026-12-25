@@ -229,7 +229,7 @@ function send(fn) {
     .then(fn)
     .then((res) => { if (pending === 1) { S = res.state; render(); } })
     .catch((err) => {
-      toast(err.status === 403 ? 'This link has stopped working' : "Couldn't save — please check the internet", { kind: 'error' });
+      Duck.say(err.status === 403 ? 'This link has stopped working' : "Oh dear, I couldn't save that. Please check the internet.", { kind: 'error' });
       return refresh(true);
     })
     .finally(() => { pending--; });
@@ -257,18 +257,25 @@ app.addEventListener('click', (e) => {
     draft = '';
     document.activeElement?.blur();
     setQty(id, qtyOf(id) + 1);
-    toast(`✓ ${p?.name || 'It'} is on your list`);
+    Duck.say(`✓ ${p?.name || 'It'} is on your list`, { quack: Duck.countAdd() });
   } else if (act === 'add') {
     setQty(id, 1);
     const p = S.products.find((x) => x.id === id);
-    toast(`✓ ${p?.name || 'Added'} is on your list`);
-  } else if (act === 'inc') setQty(id, qtyOf(id) + 1);
+    Duck.say(`✓ ${p?.name || 'Added'} is on your list`, { quack: Duck.countAdd() });
+  } else if (act === 'inc') {
+    const q = qtyOf(id) + 1;
+    setQty(id, q);
+    if (Duck.countAdd()) {
+      const p = S.products.find((x) => x.id === id);
+      Duck.say(`${q} × ${p?.name || 'that'} on your list`, { quack: true });
+    }
+  }
   else if (act === 'dec') {
     const q = qtyOf(id);
     if (q === 1) {
       const p = S.products.find((x) => x.id === id);
       setQty(id, 0);
-      toast(`${p?.name || 'It'} taken off`, { undo: () => setQty(id, 1) });
+      Duck.say(`${p?.name || 'It'} taken off`, { undo: () => setQty(id, 1) });
     } else setQty(id, q - 1);
   }
 });
@@ -293,7 +300,7 @@ app.addEventListener('submit', (e) => {
   draft = '';
   input.value = '';
   input.blur(); // put the keyboard away
-  toast(`✓ ${name} is on your list`);
+  Duck.say(`✓ ${name} is on your list`, { quack: Duck.countAdd() });
   send(() => op('request.add', { name }));
 });
 
