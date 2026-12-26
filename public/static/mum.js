@@ -184,7 +184,7 @@ function viewList() {
         ${p.image_id ? `<div class="thumb"><img src="${imgUrl(p.image_id)}" alt=""></div>` : ''}
         <div class="info">
           <div class="name">${esc(p.name)}</div>
-          <div class="who">${l.added_by === 'mum' ? 'You chose this' : 'Added for you'}</div>
+          ${l.added_by === 'mum' ? '' : '<div class="who">Added for you</div>'}
         </div>
         ${stepper(p, l.qty)}
       </div>`).join('');
